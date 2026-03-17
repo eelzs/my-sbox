@@ -16,6 +16,8 @@ source "$ROOT_DIR/lib/render.sh"
 source "$ROOT_DIR/lib/service.sh"
 # shellcheck disable=SC1091
 source "$ROOT_DIR/lib/health.sh"
+# shellcheck disable=SC1091
+source "$ROOT_DIR/lib/sub.sh"
 
 init_paths
 
@@ -28,12 +30,14 @@ Usage:
   sbctl core check
   sbctl core version
   sbctl cert self-sign [domain]
+  sbctl cert acme <domain>
   sbctl render
   sbctl apply
   sbctl status
   sbctl rollback
   sbctl protocol list
   sbctl protocol set <csv>
+  sbctl sub export [output_file]
 USAGE
 }
 
@@ -68,6 +72,9 @@ case "$cmd" in
     case "$sub" in
       self-sign)
         cert_self_sign "${3:-localhost}"
+        ;;
+      acme)
+        cert_issue_acme "${3:-}"
         ;;
       *) usage; exit 1 ;;
     esac
@@ -108,6 +115,14 @@ case "$cmd" in
         [[ -n "${3:-}" ]] || die "usage: sbctl protocol set <csv>"
         state_set ENABLED_PROTOCOLS "$3"
         log "ENABLED_PROTOCOLS=$3"
+        ;;
+      *) usage; exit 1 ;;
+    esac
+    ;;
+  sub)
+    case "$sub" in
+      export)
+        sub_export "${3:-$SB_HOME/subscriptions.txt}"
         ;;
       *) usage; exit 1 ;;
     esac

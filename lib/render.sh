@@ -21,11 +21,19 @@ render_config() {
   for p in "${arr[@]}"; do
     case "$p" in
       vless-reality) inbounds+=("$(protocol_vless_reality_render)") ;;
-      vmess-ws-tls) inbounds+=("$(protocol_vmess_ws_tls_render "$cert" "$key")") ;;
-      hysteria2) inbounds+=("$(protocol_hysteria2_render "$cert" "$key")") ;;
+      vmess-ws-tls)
+        [[ -f "$cert" && -f "$key" ]] || die "cert/key not found for vmess-ws-tls, run: sbctl cert self-sign <domain>"
+        inbounds+=("$(protocol_vmess_ws_tls_render "$cert" "$key")")
+        ;;
+      hysteria2)
+        [[ -f "$cert" && -f "$key" ]] || die "cert/key not found for hysteria2, run: sbctl cert self-sign <domain>"
+        inbounds+=("$(protocol_hysteria2_render "$cert" "$key")")
+        ;;
       *) warn "unknown protocol ignored: $p" ;;
     esac
   done
+
+  [[ ${#inbounds[@]} -gt 0 ]] || die "no valid protocols enabled"
 
   local ts release_dir out_file
   ts="$(date +%Y%m%d-%H%M%S)"

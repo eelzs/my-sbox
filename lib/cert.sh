@@ -19,8 +19,22 @@ cert_self_sign() {
 
 cert_issue_acme() {
   local domain="$1"
-  warn "ACME flow is not implemented yet in MVP. Use: sbctl cert self-sign ${domain}"
-  return 1
+  [[ -n "$domain" ]] || die "usage: sbctl cert acme <domain>"
+  require_cmd acme.sh
+
+  local cert_dir="$SB_CERTS_DIR/$domain"
+  mkdir -p "$cert_dir"
+
+  if acme.sh --issue -d "$domain" --standalone --keylength ec-256; then
+    acme.sh --install-cert -d "$domain" --ecc \
+      --fullchain-file "$cert_dir/fullchain.pem" \
+      --key-file "$cert_dir/privkey.pem"
+    state_set CERT_PROVIDER acme
+    state_set CERT_DOMAIN "$domain"
+    log "acme cert installed: $cert_dir"
+  else
+    die "acme issue failed for domain=$domain"
+  fi
 }
 
 cert_paths() {
