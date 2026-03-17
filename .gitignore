@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# editor
+.vscode/
+.idea/
+
+# runtime artifacts
+*.log
+*.tmp
+*.swp
+
+# local secrets/state (if later added)
+.env
+state/
+releases/
