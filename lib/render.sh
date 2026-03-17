@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/protocol/vless_reality.sh"
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/protocol/vmess_ws_tls.sh"
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/protocol/hysteria2.sh"
+
+render_config() {
+  state_load
+  # shellcheck disable=SC1090
+  [[ -f "$SB_PROFILE" ]] && source "$SB_PROFILE"
+
+  local cert key
+  IFS='|' read -r cert key < <(cert_paths)
+
+  local inbounds=()
+  IFS=',' read -r -a arr <<<"${ENABLED_PROTOCOLS:-}"
+  for p in "${arr[@]}"; do
+    case "$p" in
+      vless-reality) inbounds+=("$(protocol_vless_reality_render)") ;;
+      vmess-ws-tls) inbounds+=("$(protocol_vmess_ws_tls_render "$cert" "$key")") ;;
+      hysteria2) inbounds+=("$(protocol_hysteria2_render "$cert" "$key")") ;;
+      *) warn "unknown protocol ignored: $p" ;;
+    esac
+  done
+
+  local ts release_dir out_file
+  ts="$(date +%Y%m%d-%H%M%S)"
+  release_dir="$SB_RELEASES_DIR/$ts"
+  mkdir -p "$release_dir"
+  out_file="$release_dir/sing-box.json"
+
+  {
+    echo '{'
+    echo '  "log": {"level": "info"},'
+    echo '  "inbounds": ['
+    local i
+    for i in "${!inbounds[@]}"; do
+      printf '    %s' "${inbounds[$i]}"
+      [[ "$i" -lt $((${#inbounds[@]} - 1)) ]] && printf ','
+      printf '\n'
+    done
+    echo '  ],'
+    echo '  "outbounds": ['
+    echo '    {"type": "direct", "tag": "direct"},'
+    echo '    {"type": "block", "tag": "block"}'
+    echo '  ]'
+    echo '}'
+  } >"$out_file"
+
+  if command -v sing-box >/dev/null 2>&1; then
+    sing-box check -c "$out_file" >/dev/null
+    log "sing-box check ok"
+  else
+    warn "sing-box not installed, skip syntax check"
+  fi
+
+  cp "$out_file" "$SB_ACTIVE_CONFIG"
+  state_set CURRENT_RELEASE "$ts"
+  log "render done: $out_file"
+}

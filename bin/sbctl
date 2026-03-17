@@ -4,30 +4,121 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# shellcheck disable=SC1091
+source "$ROOT_DIR/lib/core.sh"
+# shellcheck disable=SC1091
+source "$ROOT_DIR/lib/state.sh"
+# shellcheck disable=SC1091
+source "$ROOT_DIR/lib/cert.sh"
+# shellcheck disable=SC1091
+source "$ROOT_DIR/lib/render.sh"
+# shellcheck disable=SC1091
+source "$ROOT_DIR/lib/service.sh"
+# shellcheck disable=SC1091
+source "$ROOT_DIR/lib/health.sh"
+
+init_paths
+
 usage() {
   cat <<USAGE
-sbctl (bootstrap)
+sbctl ${SBCTL_VERSION}
 
 Usage:
-  sbctl help
-  sbctl version
   sbctl init
+  sbctl core check
+  sbctl core version
+  sbctl cert self-sign [domain]
+  sbctl render
+  sbctl apply
+  sbctl status
+  sbctl rollback
+  sbctl protocol list
+  sbctl protocol set <csv>
 USAGE
 }
 
 cmd="${1:-help}"
+sub="${2:-}"
+
 case "$cmd" in
+  init)
+    if [[ ! -f "$SB_PROFILE" ]]; then
+      cp "$ROOT_DIR/config/default.env" "$SB_PROFILE"
+      log "profile created: $SB_PROFILE"
+    fi
+    state_init
+    log "initialized: $SB_HOME"
+    ;;
+  core)
+    case "$sub" in
+      check)
+        if command -v sing-box >/dev/null 2>&1; then
+          echo "ok: $(sing-box version | head -n1)"
+        else
+          die "sing-box not installed"
+        fi
+        ;;
+      version)
+        core_version
+        ;;
+      *) usage; exit 1 ;;
+    esac
+    ;;
+  cert)
+    case "$sub" in
+      self-sign)
+        cert_self_sign "${3:-localhost}"
+        ;;
+      *) usage; exit 1 ;;
+    esac
+    ;;
+  render)
+    render_config
+    ;;
+  apply)
+    [[ -f "$SB_ACTIVE_CONFIG" ]] || die "no active config, run: sbctl render"
+    if command -v sing-box >/dev/null 2>&1; then
+      sing-box check -c "$SB_ACTIVE_CONFIG" >/dev/null
+    fi
+    service_restart
+    log "apply done"
+    ;;
+  status)
+    health_report
+    ;;
+  rollback)
+    state_load
+    local_current="${CURRENT_RELEASE:-}"
+    [[ -n "$local_current" ]] || die "no CURRENT_RELEASE in state"
+    prev="$(ls -1 "$SB_RELEASES_DIR" | sort | tail -n 2 | head -n 1 || true)"
+    [[ -n "$prev" ]] || die "no previous release to rollback"
+    cp "$SB_RELEASES_DIR/$prev/sing-box.json" "$SB_ACTIVE_CONFIG"
+    state_set CURRENT_RELEASE "$prev"
+    service_restart || true
+    log "rollback -> $prev"
+    ;;
+  protocol)
+    case "$sub" in
+      list)
+        state_load
+        echo "enabled: ${ENABLED_PROTOCOLS:-}"
+        echo "available: vless-reality,vmess-ws-tls,hysteria2"
+        ;;
+      set)
+        [[ -n "${3:-}" ]] || die "usage: sbctl protocol set <csv>"
+        state_set ENABLED_PROTOCOLS "$3"
+        log "ENABLED_PROTOCOLS=$3"
+        ;;
+      *) usage; exit 1 ;;
+    esac
+    ;;
   help|-h|--help)
     usage
     ;;
   version|-v|--version)
-    echo "sbctl 0.1.0"
-    ;;
-  init)
-    echo "[todo] init command"
+    echo "sbctl $SBCTL_VERSION"
     ;;
   *)
-    echo "unknown command: $cmd" >&2
     usage
     exit 1
     ;;
