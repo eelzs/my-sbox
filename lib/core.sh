@@ -44,3 +44,25 @@ core_version() {
     echo "sing-box: not installed"
   fi
 }
+
+validate_env_file() {
+  local file="$1"
+  [[ -f "$file" ]] || return 0
+
+  local line_no=0 line
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line_no=$((line_no + 1))
+    [[ -z "$line" ]] && continue
+    [[ "$line" =~ ^[[:space:]]*# ]] && continue
+
+    if [[ ! "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*=.*$ ]]; then
+      die "invalid env line at ${file}:${line_no}: $line"
+    fi
+  done <"$file"
+}
+
+ensure_not_placeholder() {
+  local key="$1" value="$2"
+  [[ -n "$value" ]] || die "$key is empty"
+  [[ "$value" == replace_with_* ]] && die "$key still uses placeholder: $value"
+}

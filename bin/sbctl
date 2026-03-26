@@ -50,6 +50,7 @@ case "$cmd" in
       cp "$ROOT_DIR/config/default.env" "$SB_PROFILE"
       log "profile created: $SB_PROFILE"
     fi
+    validate_env_file "$SB_PROFILE"
     state_init
     log "initialized: $SB_HOME"
     ;;

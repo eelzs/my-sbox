@@ -10,6 +10,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/protocol/hysteria2.sh"
 
 render_config() {
   state_load
+  validate_env_file "$SB_PROFILE"
   # shellcheck disable=SC1090
   [[ -f "$SB_PROFILE" ]] && source "$SB_PROFILE"
 
@@ -20,7 +21,10 @@ render_config() {
   IFS=',' read -r -a arr <<<"${ENABLED_PROTOCOLS:-}"
   for p in "${arr[@]}"; do
     case "$p" in
-      vless-reality) inbounds+=("$(protocol_vless_reality_render)") ;;
+      vless-reality)
+        ensure_not_placeholder "REALITY_PRIVATE_KEY" "${REALITY_PRIVATE_KEY:-}"
+        inbounds+=("$(protocol_vless_reality_render)")
+        ;;
       vmess-ws-tls)
         [[ -f "$cert" && -f "$key" ]] || die "cert/key not found for vmess-ws-tls, run: sbctl cert self-sign <domain>"
         inbounds+=("$(protocol_vmess_ws_tls_render "$cert" "$key")")
