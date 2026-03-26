@@ -64,5 +64,8 @@ validate_env_file() {
 ensure_not_placeholder() {
   local key="$1" value="$2"
   [[ -n "$value" ]] || die "$key is empty"
-  [[ "$value" == replace_with_* ]] && die "$key still uses placeholder: $value"
+  if [[ "$value" == replace_with_* ]]; then
+    die "$key still uses placeholder: $value"
+  fi
+  return 0
 }
