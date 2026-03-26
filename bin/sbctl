@@ -88,6 +88,7 @@ case "$cmd" in
     if command -v sing-box >/dev/null 2>&1; then
       sing-box check -c "$SB_ACTIVE_CONFIG" >/dev/null
     fi
+    service_apply_config "$SB_ACTIVE_CONFIG"
     service_restart
     log "apply done"
     ;;
