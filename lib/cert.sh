@@ -7,10 +7,12 @@ cert_self_sign() {
   mkdir -p "$cert_dir"
   require_cmd openssl
 
-  openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+  if ! openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
     -keyout "$cert_dir/privkey.pem" \
     -out "$cert_dir/fullchain.pem" \
-    -subj "/CN=${domain}" >/dev/null 2>&1
+    -subj "/CN=${domain}" >/dev/null 2>&1; then
+    die "failed to generate self-signed certificate for $domain"
+  fi
 
   state_set CERT_PROVIDER self
   state_set CERT_DOMAIN "$domain"
@@ -40,5 +42,7 @@ cert_issue_acme() {
 cert_paths() {
   state_load
   local domain="${CERT_DOMAIN:-localhost}"
-  echo "$SB_CERTS_DIR/$domain/fullchain.pem|$SB_CERTS_DIR/$domain/privkey.pem"
+  local fullchain="$SB_CERTS_DIR/$domain/fullchain.pem"
+  local privkey="$SB_CERTS_DIR/$domain/privkey.pem"
+  echo "$fullchain|$privkey"
 }

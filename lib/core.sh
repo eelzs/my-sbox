@@ -30,7 +30,9 @@ init_paths() {
   SB_STATE_FILE="$SB_STATE_DIR/state.env"
   SB_ACTIVE_CONFIG="$SB_HOME/sing-box.json"
 
-  mkdir -p "$SB_HOME" "$SB_STATE_DIR" "$SB_RELEASES_DIR" "$SB_CERTS_DIR"
+  mkdir -p "$SB_HOME" "$SB_STATE_DIR" "$SB_RELEASES_DIR" "$SB_CERTS_DIR" || {
+    die "failed to create directories under $SB_HOME"
+  }
 }
 
 require_cmd() {
@@ -59,6 +61,7 @@ validate_env_file() {
       die "invalid env line at ${file}:${line_no}: $line"
     fi
   done <"$file"
+  return 0
 }
 
 ensure_not_placeholder() {

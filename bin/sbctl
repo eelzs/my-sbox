@@ -99,7 +99,15 @@ case "$cmd" in
     state_load
     local_current="${CURRENT_RELEASE:-}"
     [[ -n "$local_current" ]] || die "no CURRENT_RELEASE in state"
-    prev="$(ls -1 "$SB_RELEASES_DIR" | sort | tail -n 2 | head -n 1 || true)"
+    releases=($(ls -1 "$SB_RELEASES_DIR" | sort -r))
+    [[ ${#releases[@]} -ge 2 ]] || die "no previous release to rollback"
+    prev=""
+    for r in "${releases[@]}"; do
+      if [[ "$r" != "$local_current" && -f "$SB_RELEASES_DIR/$r/sing-box.json" ]]; then
+        prev="$r"
+        break
+      fi
+    done
     [[ -n "$prev" ]] || die "no previous release to rollback"
     cp "$SB_RELEASES_DIR/$prev/sing-box.json" "$SB_ACTIVE_CONFIG"
     state_set CURRENT_RELEASE "$prev"
@@ -115,6 +123,13 @@ case "$cmd" in
         ;;
       set)
         [[ -n "${3:-}" ]] || die "usage: sbctl protocol set <csv>"
+        valid_protocols="vless-reality,vmess-ws-tls,hysteria2"
+        IFS=',' read -r -a protocols <<< "$3"
+        for proto in "${protocols[@]}"; do
+          if [[ ! ",$valid_protocols," == *",$proto,"* ]]; then
+            die "unknown protocol: $proto (available: $valid_protocols)"
+          fi
+        done
         state_set ENABLED_PROTOCOLS "$3"
         log "ENABLED_PROTOCOLS=$3"
         ;;

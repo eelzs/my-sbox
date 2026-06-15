@@ -28,7 +28,7 @@ EOF
 {"v":"2","ps":"my-sbox-vmess","add":"${host}","port":"${VMESS_PORT:-8443}","id":"${VMESS_UUID:-22222222-2222-2222-2222-222222222222}","aid":"0","scy":"auto","net":"ws","type":"none","host":"${sni}","path":"${VMESS_WS_PATH:-/ws}","tls":"tls","sni":"${sni}"}
 EOF
 )
-        vmess_b64=$(printf '%s' "$vmess_json" | base64 | tr -d '\n')
+        vmess_b64=$(printf '%s' "$vmess_json" | tr -d '\n' | base64 | tr -d '\n')
         echo "vmess://${vmess_b64}" >>"$out"
         ;;
       hysteria2)

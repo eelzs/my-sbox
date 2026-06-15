@@ -23,15 +23,30 @@ render_config() {
     case "$p" in
       vless-reality)
         ensure_not_placeholder "REALITY_PRIVATE_KEY" "${REALITY_PRIVATE_KEY:-}"
-        inbounds+=("$(protocol_vless_reality_render)")
+        local reality_json
+        reality_json=$(protocol_vless_reality_render)
+        if ! echo "$reality_json" | python3 -m json.tool >/dev/null 2>&1; then
+          die "invalid JSON for vless-reality protocol"
+        fi
+        inbounds+=("$reality_json")
         ;;
       vmess-ws-tls)
         [[ -f "$cert" && -f "$key" ]] || die "cert/key not found for vmess-ws-tls, run: sbctl cert self-sign <domain>"
-        inbounds+=("$(protocol_vmess_ws_tls_render "$cert" "$key")")
+        local vmess_json
+        vmess_json=$(protocol_vmess_ws_tls_render "$cert" "$key")
+        if ! echo "$vmess_json" | python3 -m json.tool >/dev/null 2>&1; then
+          die "invalid JSON for vmess-ws-tls protocol"
+        fi
+        inbounds+=("$vmess_json")
         ;;
       hysteria2)
         [[ -f "$cert" && -f "$key" ]] || die "cert/key not found for hysteria2, run: sbctl cert self-sign <domain>"
-        inbounds+=("$(protocol_hysteria2_render "$cert" "$key")")
+        local hy2_json
+        hy2_json=$(protocol_hysteria2_render "$cert" "$key")
+        if ! echo "$hy2_json" | python3 -m json.tool >/dev/null 2>&1; then
+          die "invalid JSON for hysteria2 protocol"
+        fi
+        inbounds+=("$hy2_json")
         ;;
       *) warn "unknown protocol ignored: $p" ;;
     esac

@@ -35,14 +35,25 @@ service_apply_config() {
   local dst
   dst="$(service_detect_config_path)"
   mkdir -p "$(dirname "$dst")"
+  
+  if [[ -f "$dst" ]]; then
+    local backup="${dst}.backup.$(date +%Y%m%d-%H%M%S)"
+    cp "$dst" "$backup"
+    log "systemd: backed up existing config -> $backup"
+  fi
+  
   cp "$src" "$dst"
   log "systemd: config installed -> $dst"
 }
 
 service_restart() {
   if service_exists; then
-    systemctl enable --now sing-box
-    systemctl restart sing-box
+    if ! systemctl enable --now sing-box; then
+      die "failed to enable sing-box service"
+    fi
+    if ! systemctl restart sing-box; then
+      die "failed to restart sing-box service"
+    fi
     log "systemd: enabled+restarted sing-box"
     return 0
   fi

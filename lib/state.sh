@@ -26,7 +26,9 @@ state_set() {
   local key="$1" value="$2"
   state_init
   if grep -q "^${key}=" "$SB_STATE_FILE"; then
-    sed -i.bak "s#^${key}=.*#${key}=${value}#" "$SB_STATE_FILE" && rm -f "$SB_STATE_FILE.bak"
+    local escaped_value
+    escaped_value=$(printf '%s' "$value" | sed 's/[&/\]/\\&/g')
+    sed -i.bak "s#^${key}=.*#${key}=${escaped_value}#" "$SB_STATE_FILE" && rm -f "$SB_STATE_FILE.bak"
   else
     printf '%s=%s\n' "$key" "$value" >>"$SB_STATE_FILE"
   fi
